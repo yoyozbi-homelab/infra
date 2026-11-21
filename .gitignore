@@ -1,0 +1,18 @@
+# OpenTofu working dir and local state. The state is encrypted, but it holds
+# the host's SSH private key (= its sops identity): never publish it.
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+*.tfplan
+crash.log
+*.log
+
+# Local values and credentials
+terraform.tfvars
+clouds.yaml
+secure.yaml
+
+# Nix
+.direnv/
+result

@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars. Secrets go in env vars, not here:
+#   export TF_VAR_state_passphrase=...      # bws / Bitwarden
+#   export TF_VAR_cachix_agent_token=...
+os_cloud             = "PCP-XXXXXXX"         # key under `clouds:` in ~/.config/openstack/clouds.yaml
+region               = "dc3-a"               # or dc4-a; must match the clouds.yaml you downloaded
+hostname             = "cloudjumper"
+flavor               = "a2-ram4-disk20-perf1"
+image                = "Debian 12 bookworm"  # exact name: `openstack image list --public`
+admin_ssh_public_key = "ssh-ed25519 AAAA... yohan@laptop"
+# tiny1_ipv6         = "2603:c020:..."
