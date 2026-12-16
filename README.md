@@ -28,9 +28,13 @@ Stormcutter, and this host lives in the cloud.
 - **IPv6-only on purpose.** Public IPv4 is billed on Infomaniak, while IPv6
   is free. IPv4 clients come in through `tiny1`, an existing OCI host that
   keeps its public IPv4 and forwards traffic over a WireGuard tunnel (DNAT,
-  no SNAT, so client IPs survive for crowdsec). The same tunnel gives
-  cloudjumper IPv4 egress for GitHub and friends. Design and cutover plan:
+  no SNAT, so client IPs survive for crowdsec). Design and cutover plan:
   [PLAN.md](PLAN.md).
+- **IPv4 egress through public NAT64.** cloudjumper reaches IPv4-only sites
+  such as GitHub through [nat64.net](https://nat64.net)'s DNS64 resolvers and
+  NAT64 gateways (nix-config role `dns64`), not through tiny1. It is a free
+  service with no availability promise, so Uptime Kuma checks it every minute.
+  Only hostnames work, not IPv4 address literals.
 - **sops-ready on first boot.** OpenTofu generates the SSH host key, so its
   age recipient can go into nix-config's `.sops.yaml` *before* NixOS is
   installed. nixos-anywhere then drops the key in place, and secrets decrypt

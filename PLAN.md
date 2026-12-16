@@ -21,12 +21,12 @@ Status: `cloudjumper` (Valka's Stormcutter, HTTYD) is provisioned and running Ni
  │ nftables DNAT (no SNAT)             │                 │
  │  tcp 80,443 / udp 443,51820,21820   │                 │
  │      → 10.200.0.2                   │                 │
- │ masquerade 10.200.0.2 → internet    │                 │
  │ wg0 10.200.0.1/30  udp 51830        │                 │
  └───────────────▲─────────────────────┘                 │
                  │ WireGuard over IPv6                   │
  ┌───────────────┴──── cloudjumper (Infomaniak) ───────────▼──┐
- │ wg0 10.200.0.2/30, IPv4 default route via wg0            │
+ │ wg0 10.200.0.2/30, only for replies to relayed clients   │
+ │ IPv4 egress: nat64.net (DNS64 + NAT64) over IPv6         │
  │ public IPv6 only                                          │
  │ docker/pangolin role (gerbil binds 80/443/51820/21820)    │
  └───────────────────────────────────────────────────────────┘
@@ -35,9 +35,19 @@ Status: `cloudjumper` (Valka's Stormcutter, HTTYD) is provisioned and running Ni
 Why a routed WireGuard tunnel with DNAT and no SNAT, instead of a TCP proxy (HAProxy/nginx stream + PROXY protocol):
 
 - It carries everything Pangolin needs, including UDP (gerbil's WireGuard 51820/21820, QUIC on 443/udp). A stream proxy would preserve client IPs for TCP only.
-- `cloudjumper` sees real client IPv4 addresses, so crowdsec and traefik logs stay correct. This works because `cloudjumper`'s only IPv4 route is `wg0`. Replies go back through tiny1, and conntrack reverses the DNAT.
-- `cloudjumper` also gets IPv4 egress through tiny1's masquerade. That is required, not optional: GitHub (flake inputs, traefik plugin downloads) has no IPv6, and cachix-deploy and parts of Docker Hub are unreliable over IPv6. A NAT64 provider would also work, but the tunnel already exists.
+- `cloudjumper` sees real client IPv4 addresses, so crowdsec and traefik logs stay correct. It marks connections that arrive through the tunnel and routes their replies back into it, where tiny1's conntrack reverses the DNAT.
+- `cloudjumper`'s own IPv4 egress does not use the tunnel, see [below](#ipv4-egress-nat64).
 - tiny1 gets lighter: it stops running the 1 GB-starved Pangolin stack and only forwards packets.
+
+### IPv4 egress (NAT64)
+
+`cloudjumper` needs IPv4 egress because GitHub and ghcr.io have no IPv6. The original design masqueraded it through tiny1. Since 2026-12-16 ([nix-config#261](https://github.com/yoyozbi-homelab/nix-config/pull/261)) it uses nat64.net's public NAT64 gateways instead:
+
+- Its only DNS servers are nat64.net's DNS64 resolvers. They answer for IPv4-only names with an address behind one of their gateways.
+- Tayga on `cloudjumper` was not an option: it needs a public IPv4 to translate onto.
+- nat64.net makes no availability promise, may keep logs, and sees all of the host's DNS lookups. If its resolvers are down, `cloudjumper` has no DNS.
+
+The rest of this document predates the change. Where it mentions `defaultRoute`, tiny1's masquerade, or testing egress with `curl -4`, it describes the original design; test egress with `curl -6 -sI https://github.com` instead.
 
 ## Prerequisites and open questions (verify first)
 
